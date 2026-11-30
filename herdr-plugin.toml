@@ -1,6 +1,6 @@
 id = "herdr-durable"
 name = "Herdr Durable"
-version = "2.0.0"
+version = "2.0.1"
 min_herdr_version = "0.9.5"
 description = "Resume Claude Code and Codex with their original launch flags"
 platforms = ["linux", "macos"]

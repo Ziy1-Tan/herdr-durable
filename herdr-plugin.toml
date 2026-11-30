@@ -6,7 +6,7 @@ description = "Resume Claude Code and Codex with their original launch flags"
 platforms = ["linux", "macos"]
 
 [[build]]
-command = ["node", "configure.js", "check"]
+command = ["node", "plugin.js", "check"]
 
 [[startup]]
 command = ["node", "plugin.js", "sync"]

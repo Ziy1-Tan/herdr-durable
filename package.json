@@ -8,7 +8,6 @@
     "LICENSE",
     "README.md",
     "herdr-plugin.toml",
-    "configure.js",
     "plugin.js"
   ],
   "engines": {

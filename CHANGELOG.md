@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 - 2026-12-19
 
-- Add a herdr-core adapter for Claude Code, Codex and Pi. Hooks or a Pi extension report an OSC 7577 resume command and set `terminal.keep`, so kept terminals recover after `hc server stop`/`start`, a core loss or a reboot.
-- Share launch flag parsing, resume command building and session checks in `core.js`; the Herdr plugin keeps its existing behavior.
+- Add Herdr App support for Claude Code, Codex and Pi. Hooks or a Pi extension report an OSC 7577 resume command and set `terminal.keep`, so kept terminals recover after `hc server stop`/`start`, a core loss or a reboot.
+- Install the hooks with `install.sh` via curl, without cloning the repository.
+- Share launch flag parsing, resume command building and session checks in `core.js`; Herdr TUI keeps its existing `plugin.js` behavior.
+- Use the Herdr socket API for TUI pane events with a CLI fallback, skip `terminal.get` when ancestor argv identifies the agent, and exit before loading Node modules for hooks outside Herdr App.
 - Add `hc-install.js` for installing and removing the Claude, Codex and Pi hooks, and `npm run test:e2e:hc` for the headless herdr-core simulation.
 
 ## 2.0.1 - 2026-11-30

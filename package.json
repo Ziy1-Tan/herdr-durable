@@ -1,21 +1,27 @@
 {
   "name": "herdr-durable",
   "version": "2.0.1",
-  "description": "Keep Claude Code and Codex launch flags across Herdr restarts",
+  "description": "Keep Claude Code, Codex and Pi launch flags across Herdr and herdr-core restarts",
   "license": "MIT",
-  "type": "module",
   "files": [
     "LICENSE",
     "README.md",
     "herdr-plugin.toml",
-    "plugin.js"
+    "plugin.js",
+    "core.js",
+    "hc-lib.js",
+    "hc-durable.js",
+    "hc-pi.js",
+    "hc-install.js"
   ],
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.js test-hc.js",
+    "test:e2e": "node e2e.js",
+    "test:e2e:hc": "node e2e-hc.js",
+    "prepublishOnly": "npm test"
+  },
   "engines": {
     "node": ">=18"
-  },
-  "scripts": {
-    "test": "node --test test.js",
-    "test:e2e": "node e2e.js",
-    "prepublishOnly": "npm test"
   }
 }

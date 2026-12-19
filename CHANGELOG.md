@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a herdr-core adapter for Claude Code, Codex and Pi. Hooks or a Pi extension report an OSC 7577 resume command and set `terminal.keep`, so kept terminals recover after `hc server stop`/`start`, a core loss or a reboot.
+- Share launch flag parsing, resume command building and session checks in `core.js`; the Herdr plugin keeps its existing behavior.
+- Add `hc-install.js` for installing and removing the Claude, Codex and Pi hooks, and `npm run test:e2e:hc` for the headless herdr-core simulation.
+
 ## 2.0.1 - 2026-11-30
 
 No change in behavior. Reported resume commands are the same as in 2.0.0.

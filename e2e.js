@@ -10,7 +10,13 @@ const HERDR = process.env.HERDR_BIN_PATH || 'herdr';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = 'usage: node e2e.js [fake | real claude <session-id> codex <session-id>]';
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const attempt = fn => { try { return fn(); } catch { return null; } };
+const attempt = fn => {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+};
 
 function waitFor(predicate, description, timeout = 30_000) {
   for (const deadline = Date.now() + timeout; ; sleep(100)) {
@@ -44,10 +50,18 @@ async function restart({ prefix, path, extraEnv, cwd = root => root, before, aft
   const ctx = { root, home, session, env };
   let server;
   const start = () => {
-    const child = spawn(HERDR, ['--session', session, 'server'], { env, cwd: cwd(root), stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(HERDR, ['--session', session, 'server'], {
+      env,
+      cwd: cwd(root),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let output = '';
-    child.stdout.on('data', chunk => { output += chunk; });
-    child.stderr.on('data', chunk => { output += chunk; });
+    child.stdout.on('data', chunk => {
+      output += chunk;
+    });
+    child.stderr.on('data', chunk => {
+      output += chunk;
+    });
     const text = args => sh(['--session', session, ...args], env);
     const run = args => JSON.parse(text(args).trim() || 'null');
     waitFor(() => run(['pane', 'list']) || true, 'Herdr API ready');
@@ -73,7 +87,14 @@ async function restart({ prefix, path, extraEnv, cwd = root => root, before, aft
     return { result, ms: Date.now() - started };
   } catch (error) {
     if (server) console.error(server.output());
-    if (diagnose && server) console.error(JSON.stringify(attempt(() => diagnose(server, ctx)), null, 2));
+    if (diagnose && server)
+      console.error(
+        JSON.stringify(
+          attempt(() => diagnose(server, ctx)),
+          null,
+          2,
+        ),
+      );
     throw error;
   } finally {
     await server?.stop().catch(() => {});
@@ -81,19 +102,41 @@ async function restart({ prefix, path, extraEnv, cwd = root => root, before, aft
   }
 }
 
-const processArgv = p => (Array.isArray(p.argv) ? p.argv
-  : attempt(() => readFileSync(`/proc/${p.pid}/cmdline`, 'utf8').split('\0').filter(Boolean)) || []);
+const processArgv = p =>
+  Array.isArray(p.argv)
+    ? p.argv
+    : attempt(() => readFileSync(`/proc/${p.pid}/cmdline`, 'utf8').split('\0').filter(Boolean)) || [];
 
 const FAKE_CASES = [
-  { label: 'claude-saved', agent: 'claude', session: '11111111-1111-4111-8111-111111111111', saved: true,
+  {
+    label: 'claude-saved',
+    agent: 'claude',
+    session: '11111111-1111-4111-8111-111111111111',
+    saved: true,
     launch: ['--dangerously-skip-permissions', '--model', 'opus', 'first prompt'],
-    resumed: ['--dangerously-skip-permissions', '--model', 'opus', '--resume'] },
-  { label: 'claude-new', agent: 'claude', session: '22222222-2222-4222-8222-222222222222', saved: false,
+    resumed: ['--dangerously-skip-permissions', '--model', 'opus', '--resume'],
+  },
+  {
+    label: 'claude-new',
+    agent: 'claude',
+    session: '22222222-2222-4222-8222-222222222222',
+    saved: false,
     launch: ['--dangerously-skip-permissions'],
-    resumed: ['--dangerously-skip-permissions', '--session-id'] },
-  { label: 'codex-saved', agent: 'codex', session: '01a1e775-d57d-7bb1-b899-4f42050f326f', saved: true,
-    launch: ['--no-daemon', '--dangerously-bypass-approvals-and-sandbox', 'resume', '01a1e775-d57d-7bb1-b899-4f42050f326f'],
-    resumed: ['--no-daemon', '--dangerously-bypass-approvals-and-sandbox', 'resume'] },
+    resumed: ['--dangerously-skip-permissions', '--session-id'],
+  },
+  {
+    label: 'codex-saved',
+    agent: 'codex',
+    session: '01a1e775-d57d-7bb1-b899-4f42050f326f',
+    saved: true,
+    launch: [
+      '--no-daemon',
+      '--dangerously-bypass-approvals-and-sandbox',
+      'resume',
+      '01a1e775-d57d-7bb1-b899-4f42050f326f',
+    ],
+    resumed: ['--no-daemon', '--dangerously-bypass-approvals-and-sandbox', 'resume'],
+  },
 ].map(item => ({ ...item, resumed: [...item.resumed, item.session].join(' ') }));
 
 async function fake() {
@@ -101,10 +144,12 @@ async function fake() {
   const savedResume = ({ home, session }) => {
     const file = join(home, '.config', 'herdr', 'sessions', session, 'session.json');
     if (!existsSync(file)) return {};
-    const panes = JSON.parse(readFileSync(file, 'utf8')).workspaces
-      .flatMap(workspace => workspace.tabs.flatMap(tab => Object.values(tab.panes)));
-    return Object.fromEntries(panes.filter(pane => pane.agent_resume)
-      .map(pane => [pane.agent_resume.argv.join(' '), pane.agent_resume]));
+    const panes = JSON.parse(readFileSync(file, 'utf8')).workspaces.flatMap(workspace =>
+      workspace.tabs.flatMap(tab => Object.values(tab.panes)),
+    );
+    return Object.fromEntries(
+      panes.filter(pane => pane.agent_resume).map(pane => [pane.agent_resume.argv.join(' '), pane.agent_resume]),
+    );
   };
   const root0 = mkdtempSync(join('/tmp', 'hd-bin-'));
   const { bin } = dirs(root0);
@@ -122,37 +167,54 @@ async function fake() {
       const codexSessions = join(ctx.env.CODEX_HOME, 'sessions', '2026');
       for (const dir of [project, runs, claudeProjects, codexSessions]) mkdirSync(dir, { recursive: true });
       for (const agent of ['claude', 'codex']) {
-        writeFileSync(join(bin, agent), '#!/bin/sh\n'
-          + 'label="$(cat "$PWD/.label-$HERDR_PANE_ID" 2>/dev/null)"\n'
-          + `printf "%s\\n" "$@" > "${runs}/$label.$$"\n`
-          + 'session="$(cat "$PWD/.session-$HERDR_PANE_ID")"\n'
-          + `"$HERDR_BIN_PATH" pane report-agent-session "$HERDR_PANE_ID" --source herdr:${agent} --agent ${agent}`
-          + ' --seq "$(date +%s)000000000" --agent-session-id "$session" >/dev/null\nsleep 600\n', { mode: 0o755 });
+        writeFileSync(
+          join(bin, agent),
+          '#!/bin/sh\n' +
+            'label="$(cat "$PWD/.label-$HERDR_PANE_ID" 2>/dev/null)"\n' +
+            `printf "%s\\n" "$@" > "${runs}/$label.$$"\n` +
+            'session="$(cat "$PWD/.session-$HERDR_PANE_ID")"\n' +
+            `"$HERDR_BIN_PATH" pane report-agent-session "$HERDR_PANE_ID" --source herdr:${agent} --agent ${agent}` +
+            ' --seq "$(date +%s)000000000" --agent-session-id "$session" >/dev/null\nsleep 600\n',
+          { mode: 0o755 },
+        );
       }
       for (const item of FAKE_CASES.filter(item => item.saved)) {
-        writeFileSync(item.agent === 'claude' ? join(claudeProjects, item.session + '.jsonl')
-          : join(codexSessions, 'rollout-2026-11-23T10-00-00-' + item.session + '.jsonl'), '');
+        writeFileSync(
+          item.agent === 'claude'
+            ? join(claudeProjects, item.session + '.jsonl')
+            : join(codexSessions, 'rollout-2026-11-23T10-00-00-' + item.session + '.jsonl'),
+          '',
+        );
       }
       let paneId = server.run(['workspace', 'create', '--cwd', project, '--label', 'e2e']).result.root_pane.pane_id;
       FAKE_CASES.forEach((item, index) => {
         if (index > 0) {
-          paneId = server.run(['pane', 'split', paneId, '--direction', 'right', '--cwd', project, '--no-focus']).result.pane.pane_id;
+          paneId = server.run(['pane', 'split', paneId, '--direction', 'right', '--cwd', project, '--no-focus']).result
+            .pane.pane_id;
         }
         writeFileSync(join(project, '.label-' + paneId), item.label);
         writeFileSync(join(project, '.session-' + paneId), item.session);
         server.run(['pane', 'run', paneId, [item.agent, ...item.launch].join(' ')]);
       });
-      waitFor(() => {
-        const saved = savedResume(ctx);
-        return FAKE_CASES.every(item => saved[item.agent + ' ' + item.resumed]?.source === 'plugin:herdr-durable');
-      }, 'Herdr to save every resume command', 45_000);
+      waitFor(
+        () => {
+          const saved = savedResume(ctx);
+          return FAKE_CASES.every(item => saved[item.agent + ' ' + item.resumed]?.source === 'plugin:herdr-durable');
+        },
+        'Herdr to save every resume command',
+        45_000,
+      );
     },
     after(server, { root }) {
       const { runs } = dirs(root);
       for (const item of FAKE_CASES) {
-        waitFor(() => readdirSync(runs).filter(name => name.startsWith(item.label + '.'))
-          .some(name => readFileSync(join(runs, name), 'utf8').trim().split('\n').join(' ') === item.resumed),
-        item.label + ' to resume with ' + item.resumed);
+        waitFor(
+          () =>
+            readdirSync(runs)
+              .filter(name => name.startsWith(item.label + '.'))
+              .some(name => readFileSync(join(runs, name), 'utf8').trim().split('\n').join(' ') === item.resumed),
+          item.label + ' to resume with ' + item.resumed,
+        );
       }
       sleep(300);
       return FAKE_CASES.map(item => item.label);
@@ -171,7 +233,9 @@ const CODEX_HOME = process.env.CODEX_HOME || join(homedir(), '.codex');
 function sessionCwd(agent, session) {
   const dir = agent === 'claude' ? join(CLAUDE_HOME, 'projects') : join(CODEX_HOME, 'sessions');
   const suffix = (agent === 'claude' ? '/' : '-') + session + '.jsonl';
-  const match = readdirSync(dir, { recursive: true }).map(String).find(file => ('/' + file).endsWith(suffix));
+  const match = readdirSync(dir, { recursive: true })
+    .map(String)
+    .find(file => ('/' + file).endsWith(suffix));
   if (!match) throw new Error(agent + ' session ' + session + ' not found under ' + dir);
   for (const line of readFileSync(join(dir, match), 'utf8').split('\n')) {
     const entry = attempt(() => JSON.parse(line));
@@ -185,14 +249,18 @@ async function real(args) {
   for (let i = 0; i < args.length; i += 2) {
     const [agent, session] = args.slice(i, i + 2);
     if (!REAL_FLAGS[agent] || !session) throw new Error(USAGE);
-    const argv = agent === 'claude' ? ['claude', ...REAL_FLAGS.claude, '--resume', session]
-      : ['codex', ...REAL_FLAGS.codex, 'resume', session];
+    const argv =
+      agent === 'claude'
+        ? ['claude', ...REAL_FLAGS.claude, '--resume', session]
+        : ['codex', ...REAL_FLAGS.codex, 'resume', session];
     cases.push({ agent, session, argv, cwd: sessionCwd(agent, session) });
   }
   if (cases.length === 0) throw new Error(USAGE);
   const logs = server => server.run(['plugin', 'log', 'list', '--plugin', 'herdr-durable']).result.logs;
-  const agentPid = (server, item, skip) => (server.run(['pane', 'process-info', '--pane', item.paneId]).result
-    .process_info.foreground_processes || []).find(p => p.pid !== skip && processArgv(p).includes(item.session));
+  const agentPid = (server, item, skip) =>
+    (server.run(['pane', 'process-info', '--pane', item.paneId]).result.process_info.foreground_processes || []).find(
+      p => p.pid !== skip && processArgv(p).includes(item.session),
+    );
 
   const { result, ms } = await restart({
     prefix: 'real',
@@ -208,13 +276,23 @@ async function real(args) {
     }),
     before(server) {
       for (const item of cases) {
-        item.paneId = server.run(['workspace', 'create', '--cwd', item.cwd, '--label', item.agent, '--env', 'HOME=' + homedir()])
-          .result.root_pane.pane_id;
+        item.paneId = server.run([
+          'workspace',
+          'create',
+          '--cwd',
+          item.cwd,
+          '--label',
+          item.agent,
+          '--env',
+          'HOME=' + homedir(),
+        ]).result.root_pane.pane_id;
         server.run(['pane', 'run', item.paneId, item.argv.join(' ')]);
       }
       for (const item of cases) {
-        waitFor(() => logs(server).some(log => (log.stdout || '').includes(JSON.stringify(item.argv))),
-          'plugin to report ' + item.argv.join(' '));
+        waitFor(
+          () => logs(server).some(log => (log.stdout || '').includes(JSON.stringify(item.argv))),
+          'plugin to report ' + item.argv.join(' '),
+        );
       }
       for (const item of cases) {
         item.pid = agentPid(server, item)?.pid;
@@ -223,17 +301,35 @@ async function real(args) {
     },
     after(server) {
       return cases.map(item => {
-        const restored = waitFor(() => agentPid(server, item, item.pid), item.agent + ' to come back after restart', 90_000);
+        const restored = waitFor(
+          () => agentPid(server, item, item.pid),
+          item.agent + ' to come back after restart',
+          90_000,
+        );
         const argv = processArgv(restored);
         for (const flag of REAL_FLAGS[item.agent]) assert.ok(argv.includes(flag), item.agent + ' lost ' + flag);
-        const settled = waitFor(() => {
-          const pane = server.run(['pane', 'get', item.paneId]).result.pane;
-          return pane.agent_status === 'idle' && pane.agent === item.agent && pane;
-        }, item.agent + ' to report idle after restore', 60_000);
+        const settled = waitFor(
+          () => {
+            const pane = server.run(['pane', 'get', item.paneId]).result.pane;
+            return pane.agent_status === 'idle' && pane.agent === item.agent && pane;
+          },
+          item.agent + ' to report idle after restore',
+          60_000,
+        );
         const screen = attempt(() => server.text(['pane', 'read', item.paneId, '--lines', '12'])) || '';
-        assert.doesNotMatch(screen, /Hooks need review|No conversation found|Do you trust/,
-          item.agent + ' stopped after restore:\n' + screen);
-        return { agent: item.agent, pane_id: item.paneId, pid_before: item.pid, pid_after: restored.pid, status: settled.agent_status, argv };
+        assert.doesNotMatch(
+          screen,
+          /Hooks need review|No conversation found|Do you trust/,
+          item.agent + ' stopped after restore:\n' + screen,
+        );
+        return {
+          agent: item.agent,
+          pane_id: item.paneId,
+          pid_before: item.pid,
+          pid_after: restored.pid,
+          status: settled.agent_status,
+          argv,
+        };
       });
     },
   });

@@ -54,4 +54,4 @@ node e2e.js real claude <session-id> codex <session-id>   # real agents, no prom
 References:
 
 - https://herdr.dev/tui/docs/add-herdr-support/#report-the-resume-command
-- OSC 7577: https://www.superlogical.com/rex/docs/build/program-resume)
+- OSC 7577: https://www.superlogical.com/rex/docs/build/program-resume
